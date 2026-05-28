@@ -4,9 +4,24 @@ import { api } from '../api.js';
 import { renderTabbar, bindTabbar } from '../components/tabbar.js';
 import { showToast } from '../components/toast.js';
 import { guestInventory, guestAddItem, guestUpdateItem, guestDeleteItem } from '../guestStore.js';
+import { analyzeInventory } from '../invAnalysis.js';
 
 const EMOJIS = ['🐟', '💊', '🧪', '🌿', '🧂', '💧', '🍤', '🦐', '🪨', '🌡'];
 const UNITS = ['g', 'kg', 'ml', 'L', '정', '회분', '개'];
+
+// 구매 날짜 → "오늘", "3일 전", "2025-01-05" 형태
+function purchaseInfo(dateStr) {
+  try {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const d = new Date(dateStr); d.setHours(0,0,0,0);
+    const days = Math.floor((today - d) / 86400000);
+    if (days === 0) return '오늘 구매';
+    if (days === 1) return '어제 구매';
+    if (days < 0) return dateStr;
+    if (days <= 30) return `${days}일 전`;
+    return dateStr;
+  } catch { return dateStr; }
+}
 
 export async function renderInventory(root) {
   if (!store.user) { router.navigate('/auth/login', { replace: true }); return; }
@@ -38,18 +53,35 @@ async function loadInventory() {
     catch (e) { console.error(e); showToast('불러오기 실패'); return; }
   }
 
+  // 분석 (유통기한/소비속도) - 게스트/회원 모두 프론트에서 계산
+  const analysis = analyzeInventory(items);
+  const analysisMap = {};
+  analysis.items.forEach(a => { analysisMap[a.item_id] = a; });
+
   const grid = document.getElementById('inv-grid');
   if (!grid) return;
-  grid.innerHTML = items.map(it => `
+  grid.innerHTML = items.map(it => {
+    const a = analysisMap[it.item_id] || {};
+    let badges = '';
+    if (a.expiry_warning) {
+      const cls = a.expiry_warning.level === 'danger' ? 'expiry-danger' : 'expiry-warn';
+      badges += `<div class="inv-expiry ${cls}">${a.expiry_warning.level === 'danger' ? '🔴' : '🟡'} ${a.expiry_warning.message}</div>`;
+    }
+    if (a.consumption) {
+      badges += `<div class="inv-consume">📉 ${a.consumption.days_left}일 후 소진 예상</div>`;
+    }
+    return `
     <div class="inv-card ${it.low ? 'low' : ''}" data-id="${it.item_id}">
       <div class="inv-card-menu" data-menu="${it.item_id}">⋯</div>
       <div class="inv-emoji">${it.emoji || '📦'}</div>
       <div class="inv-name">${it.item_name}</div>
       <div class="inv-stock-bar"><div class="inv-stock-fill ${it.low ? 'low' : ''}" style="width:${it.current_stock_pct}%"></div></div>
       <div class="inv-stock-pct ${it.low ? 'low' : ''}">${it.current_stock_pct}%</div>
+      ${it.purchase_date ? `<div class="inv-purchase">🛒 ${purchaseInfo(it.purchase_date)}</div>` : ''}
+      ${badges}
       ${it.low ? '<div class="inv-warn">⚠️ 식량 부족!</div>' : ''}
-    </div>
-  `).join('') + `
+    </div>`;
+  }).join('') + `
     <div class="inv-add-card" id="add-card">
       <div class="plus">＋</div>
       <div>새 아이템</div>
@@ -100,7 +132,8 @@ function openContextMenu(e, item) {
 
 function openItemSheet(item = null) {
   const editing = !!item;
-  const cur = item || { emoji: '💊', item_name: '', total_amount: '', unit: 'ml', current_stock_pct: 100 };
+  const today = new Date().toISOString().slice(0, 10);
+  const cur = item || { emoji: '💊', item_name: '', total_amount: '', unit: 'ml', current_stock_pct: 100, purchase_date: today };
 
   router.openModal((modalRoot) => {
     modalRoot.innerHTML = `
@@ -129,6 +162,9 @@ function openItemSheet(item = null) {
 
           <label class="field-label">현재 잔량 (%)</label>
           <input class="field-input" id="f-stock" value="${cur.current_stock_pct}" type="number" min="0" max="100" />
+
+          <label class="field-label">🛒 구매 날짜</label>
+          <input class="field-input" id="f-purchase" value="${cur.purchase_date || today}" type="date" />
 
           <div class="modal-buttons">
             <button class="btn-cancel" id="s-cancel">취소</button>
@@ -171,6 +207,7 @@ function openItemSheet(item = null) {
         total_amount: modalRoot.querySelector('#f-amount').value.trim(),
         unit,
         current_stock_pct: parseFloat(modalRoot.querySelector('#f-stock').value) || 0,
+        purchase_date: modalRoot.querySelector('#f-purchase').value || '',
       };
 
       try {

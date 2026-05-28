@@ -2,6 +2,7 @@ import { router } from '../router.js';
 import { store } from '../store.js';
 import { api } from '../api.js';
 import { renderTabbar, bindTabbar } from '../components/tabbar.js';
+import { analyzeInventory } from '../invAnalysis.js';
 
 export async function renderStats(root) {
   if (!store.user) { router.navigate('/auth/login', { replace: true }); return; }
@@ -24,6 +25,7 @@ export async function renderStats(root) {
   }
 
   const lowCount = items.filter(i => (parseFloat(i.current_stock_pct) || 0) <= 15).length;
+  const analysis = analyzeInventory(items);
 
   root.innerHTML = `
     <div class="page-content">
@@ -68,6 +70,33 @@ export async function renderStats(root) {
           <div style="color:var(--text-tertiary);">→</div>
         </div>
       </div>
+
+      ${analysis.warnings.length > 0 ? `
+        <div class="setting-group">
+          <div class="setting-group-title">⏳ 유통기한 경고</div>
+          ${analysis.warnings.map(w => `
+            <div class="setting-row">
+              <div class="setting-label">${w.emoji} ${w.item_name}</div>
+              <div style="font-size:11px;color:${w.expiry_warning.level === 'danger' ? 'var(--color-danger)' : '#BA7517'};">${w.expiry_warning.message}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      ${analysis.oldest ? `
+        <div class="setting-group">
+          <div class="setting-group-title">📦 가장 오래된 아이템</div>
+          <div class="setting-row">
+            <div class="setting-label">${analysis.oldest.emoji} ${analysis.oldest.item_name}</div>
+            <div style="font-size:12px;color:var(--text-secondary);">${analysis.oldest.elapsed_days}일 전 구매</div>
+          </div>
+          ${analysis.oldest.consumption ? `
+          <div class="setting-row">
+            <div><div class="setting-desc">소비 속도</div></div>
+            <div style="font-size:11px;color:var(--text-secondary);">${analysis.oldest.consumption.message}</div>
+          </div>` : ''}
+        </div>
+      ` : ''}
 
       <div class="setting-group">
         <div class="setting-group-title">🐠 어항 정보</div>
