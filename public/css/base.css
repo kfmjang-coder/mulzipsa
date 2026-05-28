@@ -1,0 +1,28 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  color: var(--text-primary);
+  background: var(--bg-page);
+  min-height: 100vh;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding: 16px 16px 80px;
+  position: relative;
+}
+
+button { font-family: inherit; border: none; cursor: pointer; background: none; color: inherit; }
+input, textarea, select { font-family: inherit; font-size: inherit; outline: none; }
+a { color: var(--color-primary); text-decoration: none; }
+
+.hidden { display: none !important; }
+.font-game { font-family: var(--font-game); }
+.font-hand { font-family: var(--font-hand); }
+.text-secondary { color: var(--text-secondary); }

@@ -1,0 +1,41 @@
+:root {
+  --font-body: 'Pretendard Variable', 'Pretendard', -apple-system, sans-serif;
+  --font-game: 'Jua', var(--font-body);
+  --font-hand: 'Gaegu', var(--font-body);
+  --font-pixel: 'Press Start 2P', monospace;
+
+  --color-primary: #0ea5e9;
+  --color-primary-dark: #0284c7;
+  --color-xp: #fbbf24;
+  --color-xp-dark: #BA7517;
+  --color-algae: #4ade80;
+  --color-danger: #ef4444;
+  --color-success: #22c55e;
+
+  --bg-page: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 100%);
+  --bg-card: #ffffff;
+  --bg-secondary: #f1f5f9;
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+  --text-tertiary: #94a3b8;
+  --border-color: #e2e8f0;
+
+  --font-size-base: 14px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+[data-theme="dark"] {
+  --bg-page: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+  --bg-card: #1e293b;
+  --bg-secondary: #334155;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-tertiary: #64748b;
+  --border-color: #334155;
+}
+
+[data-font-size="small"] { --font-size-base: 13px; }
+[data-font-size="normal"] { --font-size-base: 14px; }
+[data-font-size="large"] { --font-size-base: 16px; }
