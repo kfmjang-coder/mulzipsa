@@ -1,6 +1,6 @@
 const express = require('express');
 const { v4: uuidv4 } = require('uuid');
-const { createUser, loginUser, signJWT } = require('../services/auth');
+const { createUser, loginUser, signJWT, resetPassword } = require('../services/auth');
 const { append, findOne, updateRow } = require('../services/sheetsClient');
 const { checkInStreak } = require('../services/streak');
 const { authGuard, requireAuth } = require('../middleware/authGuard');
@@ -83,6 +83,17 @@ router.post('/login', loginLimiter, async (req, res, next) => {
     try { streak = await checkInStreak(user.user_id); } catch (e) { console.warn('streak', e); }
 
     res.json({ ok: true, user, streak });
+  } catch (e) { next(e); }
+});
+
+router.post('/reset-password', async (req, res, next) => {
+  try {
+    const { email, nickname, newPassword } = req.body;
+    if (!email || !nickname || !newPassword) {
+      return res.status(400).json({ ok: false, message: '이메일, 닉네임, 새 비밀번호를 모두 입력해주세요' });
+    }
+    const user = await resetPassword({ email, nickname, newPassword });
+    res.json({ ok: true, message: '비밀번호가 변경됐어요! 새 비밀번호로 로그인해주세요', email: user.email });
   } catch (e) { next(e); }
 });
 

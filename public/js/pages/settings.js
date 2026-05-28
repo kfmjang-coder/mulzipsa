@@ -52,10 +52,11 @@ export async function renderSettings(root) {
       </div>
 
       <div class="setting-group">
-        <div class="setting-group-title">🔔 알림</div>
-        <div class="setting-row">
-          <div><div class="setting-label">사료 알림 시간</div><div class="setting-desc">매일 알림</div></div>
-          <input class="setting-input" id="set-alert" type="time" value="${s.alert_time || '09:00'}" />
+        <div class="setting-group-title">🔔 사료 알림 (여러 개 설정 가능)</div>
+        <div id="alert-list"></div>
+        <div class="setting-row" style="border-bottom:none;">
+          <div><div class="setting-label">＋ 알림 추가</div><div class="setting-desc">오전·오후 등 원하는 만큼</div></div>
+          <button class="debug-btn" id="add-alert">＋ 추가</button>
         </div>
       </div>
 
@@ -117,11 +118,57 @@ export async function renderSettings(root) {
   });
   root.querySelector('#open-debug')?.addEventListener('click', () => router.navigate('/settings/debug'));
 
-  // 알림 시간
-  root.querySelector('#set-alert').addEventListener('change', (e) => {
-    syncServer({ alert_time: e.target.value });
-    showToast('알림 시간 저장됨');
+  // 다중 알림 관리
+  let alertTimes = Array.isArray(settings.data.alerts) ? [...settings.data.alerts] : ['09:00', '19:00'];
+  if (alertTimes.length === 0) alertTimes = ['09:00'];
+
+  function renderAlerts() {
+    const listEl = root.querySelector('#alert-list');
+    listEl.innerHTML = alertTimes.map((t, i) => `
+      <div class="setting-row">
+        <div><div class="setting-label">알림 ${i + 1}</div><div class="setting-desc">${alertHint(t)}</div></div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input class="setting-input" type="time" value="${t}" data-idx="${i}" />
+          ${alertTimes.length > 1 ? `<button class="debug-btn danger" data-del="${i}" style="padding:6px 10px;">✕</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('input[type=time]').forEach(inp => {
+      inp.addEventListener('change', (e) => {
+        alertTimes[parseInt(e.target.dataset.idx)] = e.target.value;
+        saveAlerts();
+        renderAlerts();
+      });
+    });
+    listEl.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        alertTimes.splice(parseInt(btn.dataset.del), 1);
+        saveAlerts();
+        renderAlerts();
+        showToast('알림 삭제됨');
+      });
+    });
+  }
+
+  function alertHint(t) {
+    const h = parseInt((t || '0').split(':')[0]);
+    return h < 12 ? '오전' : (h < 18 ? '오후' : '저녁');
+  }
+
+  function saveAlerts() {
+    settings.set('alerts', alertTimes);
+    syncServer({ alerts: JSON.stringify(alertTimes) });
+  }
+
+  root.querySelector('#add-alert').addEventListener('click', () => {
+    alertTimes.push('12:00');
+    saveAlerts();
+    renderAlerts();
+    showToast('알림 추가됨');
   });
+
+  renderAlerts();
 
   // 프로필 저장
   root.querySelector('#save-profile').addEventListener('click', async () => {

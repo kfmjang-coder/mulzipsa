@@ -18,6 +18,7 @@ export const api = {
   login: (body) => request('/api/auth/login', { method: 'POST', body }),
   logout: () => request('/api/auth/logout', { method: 'POST' }),
   me: () => request('/api/auth/me'),
+  resetPassword: (body) => request('/api/auth/reset-password', { method: 'POST', body }),
 
   getMyTank: () => request('/api/tank/me'),
   updateTank: (body) => request('/api/tank/me', { method: 'PATCH', body }),

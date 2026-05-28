@@ -6,7 +6,7 @@ const SHEET_DEFINITIONS = {
   Tanks: ['tank_id', 'user_id', 'name', 'level', 'xp', 'status', 'water_temp', 'light_hours', 'last_cleaning_date', 'fish_emoji', 'created_at'],
   Routines: ['routine_id', 'tank_id', 'category', 'title', 'description', 'cycle_days', 'last_done_date', 'xp_reward'],
   Inventory: ['item_id', 'tank_id', 'emoji', 'item_name', 'total_amount', 'unit', 'current_stock_pct', 'created_at'],
-  Settings: ['user_id', 'font_size', 'dark_mode', 'animation_on', 'alert_time', 'debug_mode'],
+  Settings: ['user_id', 'font_size', 'dark_mode', 'animation_on', 'alert_time', 'alerts', 'debug_mode'],
   Achievements: ['ach_id', 'user_id', 'code', 'title', 'unlocked_at', 'streak_count'],
   Friends: ['friend_id', 'user_id', 'friend_user_id', 'friend_nickname', 'visited_at'],
 };

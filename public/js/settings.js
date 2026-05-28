@@ -5,6 +5,7 @@ const defaults = {
   font_size: 'normal',
   animation_on: true,
   debug_mode: false,
+  alerts: ['09:00', '19:00'],
 };
 
 export const settings = {

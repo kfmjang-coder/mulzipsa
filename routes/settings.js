@@ -7,7 +7,7 @@ router.use(authGuard);
 
 const DEFAULTS = {
   font_size: 'normal', dark_mode: 'false', animation_on: 'true',
-  alert_time: '09:00', debug_mode: 'false',
+  alert_time: '09:00', alerts: '["09:00","19:00"]', debug_mode: 'false',
 };
 
 router.get('/', requireAuth, async (req, res, next) => {
@@ -28,7 +28,7 @@ router.patch('/', requireAuth, async (req, res, next) => {
       s = { user_id: req.user.user_id, ...DEFAULTS };
       await append('Settings', s);
     }
-    const allowed = ['font_size', 'dark_mode', 'animation_on', 'alert_time', 'debug_mode'];
+    const allowed = ['font_size', 'dark_mode', 'animation_on', 'alert_time', 'alerts', 'debug_mode'];
     const updates = {};
     for (const k of allowed) if (req.body[k] !== undefined) updates[k] = String(req.body[k]);
     const updated = await updateRow('Settings', x => x.user_id === req.user.user_id, updates);

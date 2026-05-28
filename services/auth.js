@@ -52,4 +52,24 @@ async function loginUser({ email, password }) {
   return { user_id: user.user_id, email: user.email, nickname: user.nickname, avatar_emoji: user.avatar_emoji };
 }
 
-module.exports = { hashPassword, verifyPassword, signJWT, verifyJWT, createUser, loginUser };
+// 비밀번호 재설정: 이메일 + 닉네임으로 본인 확인 후 새 비번 설정
+async function resetPassword({ email, nickname, newPassword }) {
+  const { findOne: fo } = require('./sheetsClient');
+  const user = await fo('Users', u => u.email === email);
+  if (!user) throw Object.assign(new Error('가입된 이메일이 아니에요'), { status: 404 });
+
+  // 본인 확인: 가입 시 닉네임 일치 (대소문자/공백 무시)
+  const norm = (x) => (x || '').trim().toLowerCase();
+  if (norm(user.nickname) !== norm(nickname)) {
+    throw Object.assign(new Error('닉네임이 일치하지 않아요'), { status: 401 });
+  }
+  if (!newPassword || newPassword.length < 6) {
+    throw Object.assign(new Error('새 비밀번호는 6자 이상이어야 해요'), { status: 400 });
+  }
+
+  const password_hash = await hashPassword(newPassword);
+  await updateRow('Users', u => u.user_id === user.user_id, { password_hash });
+  return { user_id: user.user_id, email: user.email, nickname: user.nickname };
+}
+
+module.exports = { hashPassword, verifyPassword, signJWT, verifyJWT, createUser, loginUser, resetPassword };

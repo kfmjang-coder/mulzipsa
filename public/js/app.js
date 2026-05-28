@@ -17,6 +17,7 @@ import { renderRanking } from './pages/ranking.js';
 router.register('/', (root) => renderHome(root));
 router.register('/auth/login', (root) => renderAuth(root, 'login'));
 router.register('/auth/signup', (root) => renderAuth(root, 'signup'));
+router.register('/auth/reset', (root) => renderAuth(root, 'reset'));
 router.register('/inventory', (root) => renderInventory(root));
 router.register('/stats', (root) => renderStats(root));
 router.register('/settings', (root) => renderSettings(root));
@@ -41,6 +42,8 @@ async function bootstrap() {
           settings.data.animation_on = s.animation_on !== 'false';
           settings.data.debug_mode = s.debug_mode === 'true';
           settings.data.alert_time = s.alert_time || '09:00';
+          try { settings.data.alerts = s.alerts ? JSON.parse(s.alerts) : ['09:00','19:00']; }
+          catch { settings.data.alerts = ['09:00','19:00']; }
           settings.save(); settings.apply();
         }
       } catch {}
