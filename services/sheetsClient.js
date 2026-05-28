@@ -17,10 +17,16 @@ const CACHE_TTL_MS = 5000;
 
 async function getSheets() {
   if (sheetsApi) return sheetsApi;
-  const auth = new google.auth.GoogleAuth({
-    keyFile: './credentials.json',
-    scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-  });
+  // 클라우드(Render 등): GOOGLE_CREDENTIALS 환경변수에 JSON 문자열로 주입
+  // 로컬: credentials.json 파일 사용
+  const scopes = ['https://www.googleapis.com/auth/spreadsheets'];
+  let authConfig;
+  if (process.env.GOOGLE_CREDENTIALS) {
+    authConfig = { credentials: JSON.parse(process.env.GOOGLE_CREDENTIALS), scopes };
+  } else {
+    authConfig = { keyFile: './credentials.json', scopes };
+  }
+  const auth = new google.auth.GoogleAuth(authConfig);
   const client = await auth.getClient();
   sheetsApi = google.sheets({ version: 'v4', auth: client });
   return sheetsApi;
